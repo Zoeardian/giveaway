@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giveaway Angka Berhadiah</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div id="app" class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-800">
+      <div>
+        <span class="inline-block text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mb-2">
+          Live Giveaway
+        </span>
+        <h1 id="giveaway-title" class="text-2xl sm:text-3xl font-bold text-white">Giveaway Angka Berhadiah</h1>
+        <p id="quota-info" class="text-sm text-slate-400 mt-1">Memuat kuota angka...</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-open-admin" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 transition">
+          Mode Admin
+        </button>
+        <button id="btn-logout-admin" class="hidden px-3 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-sm font-medium border border-rose-800/60 transition">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- Progress Bar -->
+    <section class="mt-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+      <div class="flex justify-between text-xs text-slate-400 mb-2">
+        <span>Angka Terisi</span>
+        <span id="progress-label">0 / 100 (0%)</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Admin Panel (Muncul hanya jika admin sudah login) -->
+    <section id="admin-panel" class="hidden mt-6 bg-indigo-950/30 border border-indigo-500/40 rounded-2xl p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-semibold text-indigo-200">Panel Kontrol Admin</h2>
+          <p id="admin-email-label" class="text-xs text-slate-400"></p>
+        </div>
+        <button id="btn-reset-all" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+          Reset Semua Data
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Judul Giveaway</label>
+          <input id="input-admin-title" type="text" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Maksimal Angka (10 - 500)</label>
+          <input id="input-admin-max" type="number" min="10" max="500" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex items-end">
+          <button id="btn-save-settings" class="w-full px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">
+            Simpan Pengaturan
+          </button>
+        </div>
+      </div>
+
+      <!-- Mesin Undian -->
+      <div class="pt-4 border-t border-indigo-500/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Undian Pemenang Acak</h3>
+          <p class="text-xs text-slate-400">Mengambil 1 pemenang acak dari angka yang sudah terisi.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="roulette-display" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm text-amber-300 min-w-[180px] text-center">
+            Siap diundi
+          </div>
+          <button id="btn-spin-winner" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition">
+            Putar Undian
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Winner Banner -->
+    <div id="winner-banner" class="hidden mt-6 bg-amber-500/15 border border-amber-400/40 rounded-2xl p-4 text-amber-200 text-sm"></div>
+
+    <!-- Form Peserta -->
+    <section class="mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <h2 class="text-base font-semibold text-white mb-3">Ambil Angka Giveaway</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input
+          id="input-username"
+          type="text"
+          maxlength="30"
+          placeholder="Masukkan username kamu..."
+          class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+        />
+        <div id="selected-number-badge" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-400 flex items-center justify-center">
+          Pilih angka di bawah
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p id="status-message" class="text-xs text-slate-400">Satu orang hanya bisa memilih satu angka dan tidak bisa diubah.</p>
+        <button id="btn-submit-pick" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition">
+          Kunci Angka
+        </button>
+      </div>
+    </section>
+
+    <!-- Search & Grid Angka -->
+    <section class="mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h2 class="text-base font-semibold text-white">Daftar Angka</h2>
+        <input
+          id="input-search"
+          type="text"
+          placeholder="Cari nomor atau username..."
+          class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+        />
+      </div>
+
+      <div id="numbers-grid" class="grid grid-cols-4 sm:grid-cols-8 md:grid-cols-10 gap-2"></div>
+    </section>
+
+    <!-- Tabel Peserta -->
+    <section class="mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <h2 class="text-base font-semibold text-white mb-3">Peserta Terdaftar</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 text-xs">
+              <th class="py-2 pr-4">Angka</th>
+              <th class="py-2 pr-4">Username</th>
+              <th class="py-2">Waktu Daftar</th>
+            </tr>
+          </thead>
+          <tbody id="participants-tbody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Login Admin -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-white">Login Admin</h3>
+        <button id="btn-close-login" class="text-slate-400 hover:text-white text-sm">Tutup</button>
+      </div>
+      <p class="text-xs text-slate-400">Masuk menggunakan akun email dan password admin yang terdaftar di Firebase Authentication.</p>
+      <form id="admin-login-form" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Email Admin</label>
+          <input id="admin-email" type="email" required class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Password Admin</label>
+          <input id="admin-password" type="password" required class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <p id="login-error" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">
+          Masuk ke Mode Admin
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      collection,
+      setDoc,
+      deleteDoc,
+      getDocs,
+      onSnapshot,
+      runTransaction,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD0ZrDnjeYTXrKJkGuSOnrtWhC5OaFCwwY",
+      authDomain: "giveaway-dbdb8.firebaseapp.com",
+      projectId: "giveaway-dbdb8",
+      storageBucket: "giveaway-dbdb8.firebasestorage.app",
+      messagingSenderId: "710640873589",
+      appId: "1:710640873589:web:8b710d2cb4c64b9ab5c83c",
+      measurementId: "G-G7WP8XKDB3"
+    };[cite: 13]
+
+    const ADMIN_UID = "lXeb9YbpVeQjWxjVitbnuQpsQWj2";
+    const DEVICE_LOCK_KEY = "giveaway_locked_number_giveaway_dbdb8";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    const settingsRef = doc(db, "settings", "config");
+    const picksColRef = collection(db, "picks");
+
+    let state = {
+      title: "Giveaway Angka Berhadiah",
+      maxNumber: 100,
+      winner: null,
+      picks: {},
+      selectedNumber: null,
+      searchQuery: "",
+      isAdmin: false,
+      lockedNumber: localStorage.getItem(DEVICE_LOCK_KEY) || null
+    };
+
+    const el = {
+      title: document.getElementById("giveaway-title"),
+      quotaInfo: document.getElementById("quota-info"),
+      progressLabel: document.getElementById("progress-label"),
+      progressBar: document.getElementById("progress-bar"),
+      btnOpenAdmin: document.getElementById("btn-open-admin"),
+      btnLogoutAdmin: document.getElementById("btn-logout-admin"),
+      adminPanel: document.getElementById("admin-panel"),
+      adminEmailLabel: document.getElementById("admin-email-label"),
+      inputAdminTitle: document.getElementById("input-admin-title"),
+      inputAdminMax: document.getElementById("input-admin-max"),
+      btnSaveSettings: document.getElementById("btn-save-settings"),
+      btnResetAll: document.getElementById("btn-reset-all"),
+      btnSpinWinner: document.getElementById("btn-spin-winner"),
+      rouletteDisplay: document.getElementById("roulette-display"),
+      winnerBanner: document.getElementById("winner-banner"),
+      inputUsername: document.getElementById("input-username"),
+      selectedNumberBadge: document.getElementById("selected-number-badge"),
+      statusMessage: document.getElementById("status-message"),
+      btnSubmitPick: document.getElementById("btn-submit-pick"),
+      inputSearch: document.getElementById("input-search"),
+      numbersGrid: document.getElementById("numbers-grid"),
+      participantsTbody: document.getElementById("participants-tbody"),
+      loginModal: document.getElementById("admin-login-modal"),
+      btnCloseLogin: document.getElementById("btn-close-login"),
+      loginForm: document.getElementById("admin-login-form"),
+      adminEmail: document.getElementById("admin-email"),
+      adminPassword: document.getElementById("admin-password"),
+      loginError: document.getElementById("login-error")
+    };
+
+    function setStatus(msg, type = "neutral") {
+      el.statusMessage.textContent = msg;
+      el.statusMessage.className = "text-xs " + (
+        type === "error" ? "text-rose-400" :
+        type === "success" ? "text-emerald-400" : "text-slate-400"
+      );
+    }
+
+    function render() {
+      el.title.textContent = state.title;
+      document.title = state.title;
+
+      const takenEntries = Object.entries(state.picks)
+        .map(([num, data]) => ({ num: Number(num), ...data }))
+        .filter((item) => item.num >= 1 && item.num <= state.maxNumber)
+        .sort((a, b) => a.num - b.num);
+
+      const takenCount = takenEntries.length;
+      const pct = state.maxNumber > 0 ? Math.round((takenCount / state.maxNumber) * 100) : 0;
+
+      el.quotaInfo.textContent = `Total ${state.maxNumber} angka tersedia • ${takenCount} terisi • ${Math.max(0, state.maxNumber - takenCount)} tersisa`;
+      el.progressLabel.textContent = `${takenCount} / ${state.maxNumber} (${pct}%)`;
+      el.progressBar.style.width = `${pct}%`;
+
+      if (state.winner && state.winner.number) {
+        el.winnerBanner.classList.remove("hidden");
+        el.winnerBanner.innerHTML = `<span class="font-bold">Pemenang Terpilih:</span> Angka <span class="font-mono font-bold">#${state.winner.number}</span> oleh <span class="font-semibold">${escapeHtml(state.winner.username)}</span>`;
+      } else {
+        el.winnerBanner.classList.add("hidden");
+      }
+
+      if (state.lockedNumber && state.picks[state.lockedNumber]) {
+        el.inputUsername.disabled = true;
+        el.btnSubmitPick.disabled = true;
+        el.selectedNumberBadge.textContent = `Terkunci: #${state.lockedNumber}`;
+        setStatus(`Perangkat ini sudah mengunci angka #${state.lockedNumber} (${state.picks[state.lockedNumber].username}). Pilihan tidak bisa diubah.`, "success");
+      } else {
+        el.inputUsername.disabled = false;
+        el.selectedNumberBadge.textContent = state.selectedNumber ? `Dipilih: #${state.selectedNumber}` : "Pilih angka di bawah";
+        el.btnSubmitPick.disabled = !state.selectedNumber;
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      el.numbersGrid.innerHTML = "";
+      for (let i = 1; i <= state.maxNumber; i++) {
+        const key = String(i);
+        const owner = state.picks[key];
+        const matchesSearch = !q || key.includes(q) || (owner && owner.username.toLowerCase().includes(q));
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "p-2 rounded-xl border text-left transition flex flex-col justify-between min-h-[60px] " + (!matchesSearch ? "opacity-25 " : "");
+
+        if (owner) {
+          btn.disabled = true;
+          btn.className += "bg-slate-800/70 border-slate-700/80 text-slate-400 cursor-not-allowed";
+          btn.innerHTML = `<span class="font-mono text-xs font-bold">#${i}</span><span class="text-[11px] truncate text-slate-300">${escapeHtml(owner.username)}</span>`;
+        } else if (state.selectedNumber === i) {
+          btn.className += "bg-indigo-600 border-indigo-400 text-white shadow-sm";
+          btn.innerHTML = `<span class="font-mono text-xs font-bold">#${i}</span><span class="text-[11px]">Dipilih</span>`;
+        } else {
+          btn.className += "bg-slate-950 hover:bg-slate-800 border-slate-800 hover:border-indigo-500/60 text-slate-200";
+          btn.innerHTML = `<span class="font-mono text-xs font-bold">#${i}</span><span class="text-[11px] text-emerald-400">Kosong</span>`;
+          btn.addEventListener("click", () => {
+            if (state.lockedNumber && state.picks[state.lockedNumber]) return;
+            state.selectedNumber = i;
+            render();
+          });
+        }
+        el.numbersGrid.appendChild(btn);
+      }
+
+      const filteredParticipants = takenEntries.filter((item) =>
+        !q || String(item.num).includes(q) || item.username.toLowerCase().includes(q)
+      );
+
+      el.participantsTbody.innerHTML = filteredParticipants.length === 0
+        ? `<tr><td colspan="3" class="py-4 text-center text-slate-500 text-xs">Belum ada peserta yang cocok.</td></tr>`
+        : filteredParticipants.map((item) => {
+            const timeText = item.createdAt?.toDate
+              ? item.createdAt.toDate().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+              : "Baru saja";
+            return `
+              <tr>
+                <td class="py-2.5 pr-4 font-mono font-semibold text-indigo-300">#${item.num}</td>
+                <td class="py-2.5 pr-4 text-slate-100">${escapeHtml(item.username)}</td>
+                <td class="py-2.5 text-xs text-slate-400">${timeText}</td>
+              </tr>
+            `;
+          }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    el.btnSubmitPick.addEventListener("click", async () => {
+      const username = el.inputUsername.value.trim();
+      const num = state.selectedNumber;
+
+      if (state.lockedNumber && state.picks[state.lockedNumber]) {
+        setStatus("Perangkat ini sudah mengunci satu angka.", "error");
+        return;
+      }
+      if (!username) {
+        setStatus("Silakan masukkan username terlebih dahulu.", "error");
+        el.inputUsername.focus();
+        return;
+      }
+      if (!num || num < 1 || num > state.maxNumber) {
+        setStatus("Silakan pilih angka yang tersedia.", "error");
+        return;
+      }
+
+      const cleanUsernameLower = username.toLowerCase();
+      const alreadyUsedUsername = Object.values(state.picks).some(
+        (p) => p.username.trim().toLowerCase() === cleanUsernameLower
+      );
+      if (alreadyUsedUsername) {
+        setStatus("Username tersebut sudah digunakan oleh peserta lain.", "error");
+        return;
+      }
+
+      el.btnSubmitPick.disabled = true;
+      setStatus("Mengunci angka ke database...", "neutral");
+
+      const pickDocRef = doc(db, "picks", String(num));
+
+      try {
+        await runTransaction(db, async (transaction) => {
+          const snap = await transaction.get(pickDocRef);
+          if (snap.exists()) {
+            throw new Error("NUMBER_TAKEN");
+          }
+          transaction.set(pickDocRef, {
+            number: num,
+            username: username,
+            createdAt: serverTimestamp()
+          });
+        });
+
+        localStorage.setItem(DEVICE_LOCK_KEY, String(num));
+        state.lockedNumber = String(num);
+        state.selectedNumber = null;
+        setStatus(`Berhasil! Angka #${num} resmi dikunci untuk ${username}.`, "success");
+        render();
+      } catch (err) {
+        if (err.message === "NUMBER_TAKEN") {
+          setStatus(`Angka #${num} baru saja diambil peserta lain. Pilih angka lain.`, "error");
+          state.selectedNumber = null;
+        } else {
+          setStatus("Gagal menyimpan pilihan. Periksa koneksi atau coba lagi.", "error");
+        }
+        el.btnSubmitPick.disabled = false;
+        render();
+      }
+    });
+
+    el.inputSearch.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      render();
+    });
+
+    // Admin Auth & Controls
+    el.btnOpenAdmin.addEventListener("click", () => {
+      if (state.isAdmin) {
+        el.adminPanel.classList.toggle("hidden");
+      } else {
+        el.loginError.classList.add("hidden");
+        el.loginModal.classList.remove("hidden");
+      }
+    });
+
+    el.btnCloseLogin.addEventListener("click", () => {
+      el.loginModal.classList.add("hidden");
+    });
+
+    el.loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el.loginError.classList.add("hidden");
+      try {
+        await signInWithEmailAndPassword(auth, el.adminEmail.value.trim(), el.adminPassword.value);
+        el.loginModal.classList.add("hidden");
+        el.loginForm.reset();
+      } catch {
+        el.loginError.textContent = "Email atau password admin tidak valid.";
+        el.loginError.classList.remove("hidden");
+      }
+    });
+
+    el.btnLogoutAdmin.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      const authorized = Boolean(user && user.uid === ADMIN_UID);
+      state.isAdmin = authorized;
+
+      if (authorized) {
+        el.adminPanel.classList.remove("hidden");
+        el.btnLogoutAdmin.classList.remove("hidden");
+        el.btnOpenAdmin.textContent = "Panel Admin";
+        el.adminEmailLabel.textContent = `Login sebagai: ${user.email}`;
+        el.inputAdminTitle.value = state.title;
+        el.inputAdminMax.value = state.maxNumber;
+      } else {
+        el.adminPanel.classList.add("hidden");
+        el.btnLogoutAdmin.classList.add("hidden");
+        el.btnOpenAdmin.textContent = "Mode Admin";
+        el.adminEmailLabel.textContent = "";
+      }
+    });
+
+    el.btnSaveSettings.addEventListener("click", async () => {
+      if (!state.isAdmin) return;
+      const newTitle = el.inputAdminTitle.value.trim() || "Giveaway Angka Berhadiah";
+      const newMax = Math.min(500, Math.max(10, Number(el.inputAdminMax.value) || 100));
+      await setDoc(settingsRef, {
+        title: newTitle,
+        maxNumber: newMax,
+        winner: state.winner || null
+      }, { merge: true });
+      alert("Pengaturan giveaway berhasil disimpan.");
+    });
+
+    el.btnSpinWinner.addEventListener("click", async () => {
+      if (!state.isAdmin) return;
+      const entries = Object.entries(state.picks)
+        .map(([num, data]) => ({ number: Number(num), username: data.username }))
+        .filter((item) => item.number >= 1 && item.number <= state.maxNumber);
+
+      if (entries.length === 0) {
+        alert("Belum ada peserta yang memilih angka.");
+        return;
+      }
+
+      el.btnSpinWinner.disabled = true;
+      let ticks = 0;
+      const interval = setInterval(async () => {
+        const temp = entries[Math.floor(Math.random() * entries.length)];
+        el.rouletteDisplay.textContent = `#${temp.number} - ${temp.username}`;
+        ticks++;
+        if (ticks >= 18) {
+          clearInterval(interval);
+          const finalWinner = entries[Math.floor(Math.random() * entries.length)];
+          el.rouletteDisplay.textContent = `#${finalWinner.number} - ${finalWinner.username}`;
+          await setDoc(settingsRef, { winner: finalWinner }, { merge: true });
+          el.btnSpinWinner.disabled = false;
+        }
+      }, 90);
+    });
+
+    el.btnResetAll.addEventListener("click", async () => {
+      if (!state.isAdmin) return;
+      const yakin = confirm("Yakin ingin menghapus seluruh data pilihan angka dan pemenang?");
+      if (!yakin) return;
+
+      const snap = await getDocs(picksColRef);
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+      await setDoc(settingsRef, { winner: null }, { merge: true });
+      localStorage.removeItem(DEVICE_LOCK_KEY);
+      state.lockedNumber = null;
+      state.selectedNumber = null;
+      alert("Seluruh data giveaway berhasil direset.");
+    });
+
+    // Real-time listeners
+    onSnapshot(settingsRef, (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        state.title = data.title || "Giveaway Angka Berhadiah";
+        state.maxNumber = Number(data.maxNumber) || 100;
+        state.winner = data.winner || null;
+        if (state.isAdmin) {
+          el.inputAdminTitle.value = state.title;
+          el.inputAdminMax.value = state.maxNumber;
+        }
+      }
+      render();
+    });
+
+    onSnapshot(picksColRef, (snap) => {
+      const nextPicks = {};
+      snap.forEach((docSnap) => {
+        nextPicks[docSnap.id] = docSnap.data();
+      });
+      state.picks = nextPicks;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
