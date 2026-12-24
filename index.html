@@ -1,1103 +1,642 @@
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spin & Win - Giveaway Roulette (Protected)</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Tone.js untuk efek suara tanpa file eksternal -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- Canvas Confetti -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        slate: {
-                            850: '#151e2e',
-                            950: '#0a0f1c',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            background-color: #0a0f1c;
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(124, 58, 237, 0.15) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
-            background-attachment: fixed;
-            color: #f8fafc;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(30, 41, 59, 0.5);
-            border-radius: 10px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(139, 92, 246, 0.5);
-            border-radius: 10px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(139, 92, 246, 0.8);
-        }
-
-        /* Animasi jarum penunjuk saat berputar */
-        @keyframes tickWiggle {
-            0% { transform: translate(-50%, 0) rotate(0deg); }
-            50% { transform: translate(-50%, 0) rotate(-18deg); }
-            100% { transform: translate(-50%, 0) rotate(0deg); }
-        }
-        .pointer-tick {
-            animation: tickWiggle 0.1s ease-out;
-        }
-        
-        /* Glassmorphism card */
-        .glass-card {
-            background: rgba(30, 41, 59, 0.65);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        /* Animasi Toast */
-        @keyframes slideIn {
-            from { transform: translateY(-100%); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .toast-enter {
-            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giveaway Roulette</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-violet-500 selection:text-white">
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-violet-500 selection:text-white">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none"></div>
-
-    <!-- Header -->
-    <header class="w-full py-5 px-4 sm:px-8 border-b border-white/5 bg-slate-950/50 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-violet-500/30">
-                    <i data-lucide="dices" class="w-6 h-6 text-white"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">
-                        Giveaway Roulette
-                    </h1>
-                    <p class="text-xs text-slate-400">Real-time • Lock Username & Angka</p>
-                </div>
-            </div>
-            
-            <div class="flex flex-wrap items-center justify-center gap-2.5">
-                <div class="px-3 py-1.5 rounded-full bg-slate-800/80 border border-white/10 text-xs font-medium text-slate-300 flex items-center gap-2">
-                    <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    Total Peserta: <span id="header-count" class="text-white font-bold">0</span>
-                </div>
-
-                <button id="sound-toggle" class="p-2 rounded-full bg-slate-800/80 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-700 transition" title="Matikan/Nyalakan Suara">
-                    <i data-lucide="volume-2" class="w-4 h-4"></i>
-                </button>
-
-                <!-- Tombol Login / Status Admin -->
-                <button id="open-admin-login-btn" class="px-3.5 py-1.5 rounded-full bg-violet-600/20 border border-violet-500/40 text-violet-300 hover:bg-violet-600 hover:text-white text-xs font-semibold transition flex items-center gap-1.5">
-                    <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-                    <span>Login Admin</span>
-                </button>
-
-                <button id="admin-logout-btn" class="hidden px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 hover:bg-rose-500/20 hover:border-rose-500/40 hover:text-rose-300 text-xs font-semibold transition items-center gap-1.5">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                    <span>Admin Aktif • Keluar</span>
-                </button>
-            </div>
+  <!-- Header -->
+  <header class="w-full py-4 px-4 sm:px-8 border-b border-white/10 bg-slate-950/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-violet-300">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
         </div>
-    </header>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Giveaway Roulette</h1>
+          <p class="text-xs text-slate-400">Real-time • Lock Username (Case-Insensitive) &amp; Soft Device Lock</p>
+        </div>
+      </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        
-        <!-- Left Column: Input Form & Participants List (4/12 on Desktop) -->
-        <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-6 order-2 lg:order-1">
-            
-            <!-- Form Tambah Peserta (Publik) -->
-            <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
-                <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                    <i data-lucide="user-plus" class="w-5 h-5 text-violet-400"></i>
-                    Daftar Giveaway
-                </h2>
-                <form id="participant-form" class="space-y-4">
-                    <div>
-                        <label for="username" class="block text-xs font-medium text-slate-400 mb-1.5">Username / Nama (Wajib Unik)</label>
-                        <div class="relative">
-                            <input type="text" id="username" placeholder="Contoh: @budi_santoso" required autocomplete="off"
-                                class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition">
-                        </div>
-                    </div>                    
-                    <button type="submit" id="submit-btn"
-                        class="w-full py-2.5 px-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-semibold rounded-xl shadow-lg shadow-violet-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2 text-sm">
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span>Lock & Masuk ke Roda</span>
-                    </button>
-                    <!-- Pesan Error Inline di Bawah Form -->
-                    <div id="form-error" class="hidden items-center gap-2 text-xs font-medium text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5 transition-all">
-                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                        <span id="form-error-text"></span>
-                    </div>
-                </form>
-            </section>
-
-            <!-- Daftar Peserta Real-Time -->
-            <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col max-h-[480px]">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-semibold text-white flex items-center gap-2">
-                        <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i>
-                        Daftar Peserta
-                    </h2>
-                    <!-- Tombol Reset hanya muncul untuk Admin -->
-                    <button id="reset-btn" class="hidden text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 px-2.5 py-1.5 rounded-lg transition items-center gap-1.5">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        Reset Semua
-                    </button>
-                </div>
-
-                <!-- Scrollable List -->
-                <div id="participants-list" class="flex-1 overflow-y-auto pr-1 space-y-2 min-h-[120px]">
-                    <div class="flex flex-col items-center justify-center py-8 text-slate-500 text-center">
-                        <i data-lucide="loader-2" class="w-6 h-6 mb-2 animate-spin opacity-60"></i>
-                        <p class="text-xs">Menghubungkan ke server real-time...</p>
-                    </div>
-                </div>
-            </section>
-
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-slate-300">Total Peserta: <strong id="participant-count" class="text-white">0</strong></span>
         </div>
 
-        <!-- Right Column: Roulette Wheel & Admin Controls (8/12 on Desktop) -->
-        <div class="lg:col-span-7 xl:col-span-8 flex flex-col items-center justify-center gap-6 order-1 lg:order-2">
-            
-            <div class="glass-card rounded-3xl p-6 sm:p-10 w-full flex flex-col items-center shadow-2xl relative overflow-hidden">
-                <!-- Background decorative glow -->
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-violet-600/10 rounded-full blur-3xl pointer-events-none"></div>
+        <button id="sound-toggle-btn" type="button" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 flex items-center gap-1.5" title="Toggle Sound">
+          <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
 
-                <!-- Wheel Container -->
-                <div class="relative w-full max-w-[340px] sm:max-w-[440px] md:max-w-[480px] aspect-square flex items-center justify-center my-2">
-                    
-                    <!-- Jarum Penunjuk (Pointer) di Atas -->
-                    <div id="wheel-pointer" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 origin-top drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
-                        <svg width="42" height="48" viewBox="0 0 42 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M21 48L2.81347 12.75C0.24423 7.77211 3.85888 1.75 9.4616 1.75L32.5384 1.75C38.1411 1.75 41.7558 7.77211 39.1865 12.75L21 48Z" fill="url(#pointerGrad)"/>
-                            <path d="M21 48L2.81347 12.75C0.24423 7.77211 3.85888 1.75 9.4616 1.75L32.5384 1.75C38.1411 1.75 41.7558 7.77211 39.1865 12.75L21 48Z" stroke="white" stroke-width="2.5"/>
-                            <circle cx="21" cy="14" r="5" fill="white"/>
-                            <defs>
-                                <linearGradient id="pointerGrad" x1="21" y1="0" x2="21" y2="48" gradientUnits="userSpaceOnUse">
-                                    <stop stop-color="#f43f5e"/>
-                                    <stop offset="1" stop-color="#e11d48"/>
-                                </linearGradient>
-                            </defs>
-                        </svg>
-                    </div>
+        <button id="admin-login-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/40 text-xs font-medium text-violet-200 flex items-center gap-1.5">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>Login Admin</span>
+        </button>
 
-                    <!-- Outer Ring Decoration -->
-                    <div class="w-full h-full rounded-full p-2.5 sm:p-3 bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 shadow-[0_0_40px_rgba(0,0,0,0.6),inset_0_2px_4px_rgba(255,255,255,0.2)]">
-                        <canvas id="roulette-canvas" class="w-full h-full rounded-full"></canvas>
-                    </div>
+        <button id="admin-logout-btn" type="button" class="hidden px-3.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-medium text-emerald-200 flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Admin Aktif • Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-                    <!-- Center Hub Button -->
-                    <button id="center-spin-btn" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-900 border-4 border-white/90 shadow-[0_0_20px_rgba(0,0,0,0.8)] flex items-center justify-center text-white font-bold text-xs sm:text-sm tracking-wider hover:scale-105 active:scale-95 transition z-10 cursor-pointer">
-                        LOCK
-                    </button>
-                </div>
+  <!-- Main -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
-                <!-- Panel Admin (Hanya terlihat & aktif jika Admin Login) -->
-                <div id="admin-panel" class="hidden w-full max-w-md mt-6 flex-col items-center gap-4 z-10 p-4 rounded-2xl bg-slate-900/70 border border-emerald-500/30 shadow-lg">
-                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-                        <i data-lucide="shield-check" class="w-4 h-4"></i>
-                        <span>Panel Kontrol Admin</span>
-                    </div>
+    <!-- Left Column -->
+    <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-6 min-w-0">
 
-                    <button id="spin-btn" 
-                        class="w-full py-3.5 px-8 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base sm:text-lg rounded-2xl shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition flex items-center justify-center gap-2.5">
-                        <i data-lucide="play" class="w-5 h-5 fill-current"></i>
-                        SPIN / UNDI PEMENANG
-                    </button>
+      <!-- Form Daftar -->
+      <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h2 class="text-base sm:text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-violet-400"></i>
+          <span>Daftar Giveaway</span>
+        </h2>
 
-                    <!-- Checkbox Hapus Pemenang -->
-                    <label class="flex items-center gap-2.5 cursor-pointer select-none px-4 py-2 rounded-xl bg-slate-950/60 border border-white/5 hover:border-white/10 transition w-full justify-center">
-                        <input type="checkbox" id="remove-winner-checkbox" checked 
-                            class="w-4 h-4 rounded text-violet-500 bg-slate-800 border-slate-600 focus:ring-violet-500 focus:ring-offset-slate-900">
-                        <span class="text-xs sm:text-sm text-slate-300">Hapus pemenang dari Firestore setelah menang</span>
-                    </label>
-                </div>
+        <form id="participant-form" class="space-y-4">
+          <div>
+            <label for="username" class="block text-xs font-medium text-slate-300 mb-1.5">Username / Nama (Wajib Unik)</label>
+            <input
+              type="text"
+              id="username"
+              maxlength="28"
+              required
+              autocomplete="off"
+              placeholder="Contoh: @budi_santoso"
+              class="w-full bg-slate-900/90 border border-slate-700 focus:border-violet-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500"
+            />
+          </div>
 
-                <!-- Info untuk Pengunjung Publik -->
-                <div id="public-notice" class="w-full max-w-md mt-6 text-center z-10 px-4 py-3 rounded-xl bg-slate-900/60 border border-white/5 text-xs text-slate-400 flex items-center justify-center gap-2">
-                    <i data-lucide="lock" class="w-4 h-4 text-slate-500 shrink-0"></i>
-                    <span>Roda undian hanya dapat diputar oleh <strong class="text-slate-200">JOE</strong>.</span>
-                </div>
+          <button
+            type="submit"
+            id="submit-btn"
+            class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-50 font-semibold text-sm text-white flex items-center justify-center gap-2 transition"
+          >
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Lock &amp; Masuk ke Roda</span>
+          </button>
 
-            </div>
+          <div id="form-error" class="hidden items-center gap-2 text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+            <span id="form-error-text"></span>
+          </div>
+
+          <div id="form-success" class="hidden items-center gap-2 text-xs font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+            <span id="form-success-text"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- Daftar Peserta -->
+      <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col max-h-[480px]">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
+            <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i>
+            <span>Daftar Peserta</span>
+          </h2>
+
+          <button
+            id="reset-all-btn"
+            type="button"
+            class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 flex items-center gap-1.5"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Reset Semua</span>
+          </button>
         </div>
 
-    </main>
+        <div id="participants-list" class="space-y-2 overflow-y-auto pr-1 flex-1">
+          <p class="text-xs text-slate-400 text-center py-8">Belum ada peserta terdaftar.</p>
+        </div>
+      </section>
+    </div>
 
-    <!-- Modal Login Admin -->
-    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="glass-card border-violet-500/30 rounded-2xl p-6 max-w-sm w-full shadow-2xl relative">
-            <button id="close-admin-login-btn" class="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition">
-                <i data-lucide="x" class="w-4 h-4"></i>
+    <!-- Right Column: Roulette -->
+    <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-5 min-w-0">
+      <section class="glass-card rounded-2xl p-5 sm:p-7 shadow-xl flex flex-col items-center">
+        <div class="relative w-full max-w-[440px] aspect-square flex items-center justify-center">
+          <!-- Pointer -->
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 drop-shadow-lg">
+            <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[28px] border-t-rose-500"></div>
+          </div>
+
+          <canvas id="wheel-canvas" width="600" height="600" class="w-full h-full rounded-full border-4 border-slate-700/80 shadow-2xl"></canvas>
+
+          <button
+            id="center-spin-btn"
+            type="button"
+            class="absolute z-20 w-20 h-20 rounded-full bg-slate-950 border-4 border-violet-400 text-white font-bold text-sm tracking-wider shadow-xl hover:scale-105 active:scale-95 transition flex items-center justify-center"
+          >
+            SPIN
+          </button>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="admin-panel" class="hidden mt-6 w-full max-w-md bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-4 text-center space-y-3">
+          <div class="text-xs font-semibold tracking-wider uppercase text-emerald-300 flex items-center justify-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Panel Kontrol Admin</span>
+          </div>
+          <button
+            id="admin-spin-btn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition"
+          >
+            SPIN / UNDI PEMENANG
+          </button>
+        </div>
+
+        <p id="viewer-hint" class="mt-6 text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-2">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>Roda undian hanya dapat diputar oleh <strong class="text-slate-200">Admin</strong>.</span>
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Login Admin -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Login Admin</h3>
+        <button id="close-admin-modal" type="button" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="admin-login-form" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Email</label>
+          <input id="admin-email" type="email" required value="joeardiann1@gmail.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Password</label>
+          <input id="admin-password" type="password" required placeholder="Password admin" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+        <p id="admin-login-error" class="hidden text-xs text-rose-400"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-semibold text-white">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pemenang -->
+  <div id="winner-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-6 text-center space-y-4">
+      <div class="text-xs uppercase tracking-widest text-amber-300 font-semibold">Selamat! Pemenang Giveaway</div>
+      <div id="winner-name" class="text-2xl font-extrabold text-white break-words">-</div>
+      <button id="close-winner-modal" type="button" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-semibold text-white">
+        Tutup
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      onSnapshot,
+      deleteDoc,
+      writeBatch,
+      runTransaction,
+      getDocs,
+      serverTimestamp,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB5Kw99q3-MMe7lxCxNb6hCJgMTNXTNgk",
+      authDomain: "giveaway2.firebaseapp.com",
+      projectId: "giveaway2",
+      storageBucket: "giveaway2.firebasestorage.app",
+      messagingSenderId: "898898972162",
+      appId: "1:898898972162:web:14f8a8bcb127d28383851b",
+      measurementId: "G-MYZBFZ8Q85"
+    };
+
+    const ADMIN_UID = "JAHXiM7IOAdILF9EkcD1JBFj0Z43";
+
+    lucide.createIcons();
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const pesertaCollection = collection(db, "peserta");
+    const deviceLocksCollection = collection(db, "device_locks");
+
+    let participants = [];
+    let isAdmin = false;
+    let currentAngle = 0;
+    let isSpinning = false;
+    let soundEnabled = true;
+
+    const palette = ["#7c3aed", "#db2777", "#2563eb", "#059669", "#d97706", "#4f46e5", "#e11d48"];
+
+    // DOM refs
+    const countEl = document.getElementById("participant-count");
+    const listEl = document.getElementById("participants-list");
+    const formEl = document.getElementById("participant-form");
+    const usernameInput = document.getElementById("username");
+    const submitBtn = document.getElementById("submit-btn");
+    const formError = document.getElementById("form-error");
+    const formErrorText = document.getElementById("form-error-text");
+    const formSuccess = document.getElementById("form-success");
+    const formSuccessText = document.getElementById("form-success-text");
+
+    const adminLoginBtn = document.getElementById("admin-login-btn");
+    const adminLogoutBtn = document.getElementById("admin-logout-btn");
+    const adminModal = document.getElementById("admin-modal");
+    const closeAdminModalBtn = document.getElementById("close-admin-modal");
+    const adminLoginForm = document.getElementById("admin-login-form");
+    const adminLoginError = document.getElementById("admin-login-error");
+    const adminPanel = document.getElementById("admin-panel");
+    const viewerHint = document.getElementById("viewer-hint");
+    const resetAllBtn = document.getElementById("reset-all-btn");
+
+    const canvas = document.getElementById("wheel-canvas");
+    const ctx = canvas.getContext("2d");
+    const centerSpinBtn = document.getElementById("center-spin-btn");
+    const adminSpinBtn = document.getElementById("admin-spin-btn");
+
+    const winnerModal = document.getElementById("winner-modal");
+    const winnerNameEl = document.getElementById("winner-name");
+    const closeWinnerModalBtn = document.getElementById("close-winner-modal");
+
+    const soundToggleBtn = document.getElementById("sound-toggle-btn");
+
+    function showError(msg) {
+      formSuccess.classList.add("hidden");
+      formSuccess.classList.remove("flex");
+      formErrorText.textContent = msg;
+      formError.classList.remove("hidden");
+      formError.classList.add("flex");
+    }
+
+    function showSuccess(msg) {
+      formError.classList.add("hidden");
+      formError.classList.remove("flex");
+      formSuccessText.textContent = msg;
+      formSuccess.classList.remove("hidden");
+      formSuccess.classList.add("flex");
+    }
+
+    function playTick() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 720;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.045);
+      } catch (_) {}
+    }
+
+    // Soft device lock helper
+    function getOrCreateDeviceId() {
+      const key = "giveaway2_device_id_v1";
+      let id = "";
+      try { id = localStorage.getItem(key) || ""; } catch (_) {}
+      if (!id) {
+        const match = document.cookie.match(/(?:^|;\s*)gw2_dev=([^;]+)/);
+        if (match) id = decodeURIComponent(match[1]);
+      }
+      if (!id) {
+        id = (crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
+      try { localStorage.setItem(key, id); } catch (_) {}
+      document.cookie = `gw2_dev=${encodeURIComponent(id)}; max-age=31536000; path=/; SameSite=Lax`;
+      return id;
+    }
+
+    async function getDeviceLockId() {
+      const deviceId = getOrCreateDeviceId();
+      const raw = `${deviceId}|${navigator.platform || ""}|${screen.width}x${screen.height}`;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+      const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      return `dev_${hex.slice(0, 32)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderParticipants() {
+      countEl.textContent = String(participants.length);
+
+      if (!participants.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Belum ada peserta terdaftar.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = participants.map((p, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-xs font-mono text-violet-300 shrink-0">#${idx + 1}</span>
+            <span class="text-sm font-medium text-white truncate">${escapeHtml(p.username || "-")}</span>
+          </div>
+          ${isAdmin ? `
+            <button data-delete-id="${escapeHtml(p.id)}" class="delete-participant-btn text-slate-400 hover:text-rose-400 p-1" title="Hapus">
+              <i data-lucide="x" class="w-4 h-4"></i>
             </button>
-
-            <div class="w-12 h-12 mb-3 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400">
-                <i data-lucide="shield" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-1">Login Admin</h3>
-            <p class="text-xs text-slate-400 mb-5">Masuk menggunakan akun Firebase Admin untuk memutar roda dan mengelola peserta.</p>
-
-            <form id="admin-login-form" class="space-y-4">
-                <div>
-                    <label for="admin-email" class="block text-xs font-medium text-slate-400 mb-1">Email Admin</label>
-                    <input type="email" id="admin-email" required placeholder="admin@emailkamu.com"
-                        class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 transition">
-                </div>
-                <div>
-                    <label for="admin-password" class="block text-xs font-medium text-slate-400 mb-1">Password</label>
-                    <input type="password" id="admin-password" required placeholder="••••••••"
-                        class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 transition">
-                </div>
-
-                <div id="admin-login-error" class="hidden items-center gap-2 text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2">
-                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                    <span id="admin-login-error-text"></span>
-                </div>
-
-                <button type="submit" id="admin-login-submit"
-                    class="w-full py-2.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-semibold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
-                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                    <span>Masuk sebagai Admin</span>
-                </button>
-            </form>
+          ` : ""}
         </div>
-    </div>
+      `).join("");
 
-    <!-- Winner Announcement Modal -->
-    <div id="winner-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm opacity-0 transition-opacity duration-300">
-        <div id="winner-modal-content" class="glass-card border-violet-500/40 rounded-3xl p-8 max-w-md w-full text-center shadow-[0_0_50px_rgba(139,92,246,0.3)] transform scale-90 transition-transform duration-300 relative overflow-hidden">
-            
-            <!-- Shine effect -->
-            <div class="absolute -top-24 -left-24 w-48 h-48 bg-violet-500/30 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      lucide.createIcons();
 
-            <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/30 animate-bounce">
-                <i data-lucide="trophy" class="w-10 h-10 text-slate-950"></i>
-            </div>
-
-            <p class="text-xs font-bold uppercase tracking-widest text-violet-400 mb-1">Selamat! Kita Punya Pemenang 🎉</p>
-            
-            <h3 id="winner-username" class="text-3xl sm:text-4xl font-extrabold text-white mb-4 break-words">
-                @username
-            </h3>
-
-            <div class="inline-flex flex-col items-center justify-center bg-slate-900/80 border border-white/10 rounded-2xl px-6 py-3 mb-6">
-                <span class="text-xs text-slate-400 mb-0.5">Angka Keberuntungan (Lock)</span>
-                <span id="winner-number" class="text-2xl sm:text-3xl font-black text-emerald-400">#77</span>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-3">
-                <button id="close-modal-btn" class="flex-1 py-3 px-6 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-bold rounded-xl shadow-lg transition active:scale-95">
-                    Mantap! Tutup
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Custom Confirm Reset Modal -->
-    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="glass-card border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400">
-                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-1">Reset Semua Peserta?</h3>
-            <p class="text-sm text-slate-400 mb-5">Semua daftar username dan lock angka di Firestore akan dihapus permanen. Yakin?</p>
-            <div class="flex gap-3">
-                <button id="cancel-reset-btn" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition">Batal</button>
-                <button id="confirm-reset-btn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl transition">Ya, Reset!</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Firebase SDK & App Logic -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { 
-            getAuth, 
-            signInWithEmailAndPassword, 
-            signOut, 
-            onAuthStateChanged 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { 
-            getFirestore, 
-            collection, 
-            doc, 
-            onSnapshot, 
-            deleteDoc, 
-            writeBatch,
-            runTransaction,
-            serverTimestamp
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // =========================================================================
-        // 1. KONFIGURASI FIREBASE & ADMIN UID (GANTI DENGAN MILIK KAMU SENDIRI)
-        // =========================================================================
-        const firebaseConfig = {
-  apiKey: "AIzaSyBSKw99gJ-M4e7LxCXoB6hCJGqMINXINgk",
-  authDomain: "giveaway2.firebaseapp.com",
-  projectId: "giveaway2",
-  storageBucket: "giveaway2.firebasestorage.app",
-  messagingSenderId: "800898972162",
-  appId: "1:800898972162:web:14f8e0bebf27d28303851b",
-  measurementId: "G-WYZBFZ8Q05"
-};
-
-        // Masukkan UID akun Admin dari menu Authentication -> Users di Firebase Console
-        const ADMIN_UID = "JAHXiM7I0AdILF9EkcD1JBFj0Z43";
-        // =========================================================================
-
-        // Inisialisasi ikon Lucide
-        lucide.createIcons();
-
-        // Inisialisasi Firebase
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const pesertaCollection = collection(db, "peserta");
-
-        // State Aplikasi
-        let participants = [];
-        let isAdmin = false;
-        let currentAngle = 0; // dalam radian
-        let isSpinning = false;
-        let lastSegmentIndex = -1;
-        let soundEnabled = true;
-
-        // Palet warna modern & kontras untuk segmen roulette
-        const segmentColors = [
-            '#6366f1', // Indigo
-            '#8b5cf6', // Violet
-            '#ec4899', // Pink
-            '#f43f5e', // Rose
-            '#f59e0b', // Amber
-            '#10b981', // Emerald
-            '#06b6d4', // Cyan
-            '#3b82f6', // Blue
-        ];
-
-        // Audio Context (Tone.js)
-        let tickSynth = null;
-        let winSynth = null;
-
-        function initAudio() {
-            if (!tickSynth) {
-                tickSynth = new Tone.MembraneSynth({
-                    pitchDecay: 0.01,
-                    octaves: 2,
-                    oscillator: { type: "sine" },
-                    envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }
-                }).toDestination();
-                tickSynth.volume.value = -10;
-            }
-            if (!winSynth) {
-                winSynth = new Tone.PolySynth(Tone.Synth).toDestination();
-                winSynth.volume.value = -6;
-            }
-        }
-
-        function playTickSound() {
-            if (!soundEnabled || !tickSynth) return;
-            try { tickSynth.triggerAttackRelease("C5", "32n"); } catch (e) {}
-        }
-
-        function playWinSound() {
-            if (!soundEnabled || !winSynth) return;
+      if (isAdmin) {
+        document.querySelectorAll(".delete-participant-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-delete-id");
+            if (!id) return;
             try {
-                const now = Tone.now();
-                winSynth.triggerAttackRelease("C5", "8n", now);
-                winSynth.triggerAttackRelease("E5", "8n", now + 0.12);
-                winSynth.triggerAttackRelease("G5", "8n", now + 0.24);
-                winSynth.triggerAttackRelease("C6", "2n", now + 0.36);
-            } catch (e) {}
-        }
-
-        // Elemen DOM
-        const canvas = document.getElementById('roulette-canvas');
-        const ctx = canvas.getContext('2d');
-        const dbStatusDot = document.getElementById('db-status-dot');
-        const form = document.getElementById('participant-form');
-        const usernameInput = document.getElementById('username');
-        const numberInput = document.getElementById('lock-number');
-        const submitBtn = document.getElementById('submit-btn');
-        const formError = document.getElementById('form-error');
-        const formErrorText = document.getElementById('form-error-text');
-        const listEl = document.getElementById('participants-list');
-        const headerCount = document.getElementById('header-count');
-        const spinBtn = document.getElementById('spin-btn');
-        const centerSpinBtn = document.getElementById('center-spin-btn');
-        const resetBtn = document.getElementById('reset-btn');
-        const removeWinnerCheckbox = document.getElementById('remove-winner-checkbox');
-        const pointerEl = document.getElementById('wheel-pointer');
-        const soundToggle = document.getElementById('sound-toggle');
-
-        // Admin UI Elements
-        const openAdminLoginBtn = document.getElementById('open-admin-login-btn');
-        const adminLogoutBtn = document.getElementById('admin-logout-btn');
-        const adminPanel = document.getElementById('admin-panel');
-        const publicNotice = document.getElementById('public-notice');
-        const adminLoginModal = document.getElementById('admin-login-modal');
-        const closeAdminLoginBtn = document.getElementById('close-admin-login-btn');
-        const adminLoginForm = document.getElementById('admin-login-form');
-        const adminEmailInput = document.getElementById('admin-email');
-        const adminPasswordInput = document.getElementById('admin-password');
-        const adminLoginError = document.getElementById('admin-login-error');
-        const adminLoginErrorText = document.getElementById('admin-login-error-text');
-        const adminLoginSubmit = document.getElementById('admin-login-submit');
-
-        // Winner & Reset Modals
-        const winnerModal = document.getElementById('winner-modal');
-        const winnerModalContent = document.getElementById('winner-modal-content');
-        const winnerUsernameEl = document.getElementById('winner-username');
-        const winnerNumberEl = document.getElementById('winner-number');
-        const closeModalBtn = document.getElementById('close-modal-btn');
-
-        const resetModal = document.getElementById('reset-modal');
-        const cancelResetBtn = document.getElementById('cancel-reset-btn');
-        const confirmResetBtn = document.getElementById('confirm-reset-btn');
-
-        // Toggle Suara
-        soundToggle.addEventListener('click', () => {
-            soundEnabled = !soundEnabled;
-            soundToggle.innerHTML = soundEnabled 
-                ? '<i data-lucide="volume-2" class="w-4 h-4"></i>' 
-                : '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>';
-            lucide.createIcons();
-        });
-
-        // Toast Notification
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const colors = {
-                error: 'bg-rose-500/90 border-rose-400 text-white',
-                success: 'bg-emerald-500/90 border-emerald-400 text-slate-950 font-semibold',
-                info: 'bg-slate-800/95 border-slate-600 text-white'
-            };
-
-            const icons = {
-                error: 'alert-circle',
-                success: 'check-circle-2',
-                info: 'info'
-            };
-
-            toast.className = `toast-enter flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-sm backdrop-blur-md ${colors[type]}`;
-            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
-            
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-10px)';
-                toast.style.transition = 'all 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // Helper Escape HTML
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        // Helper Sanitasi Key untuk Document ID (case-insensitive username)
-        function normalizeUsernameKey(username) {
-            return encodeURIComponent(username.trim().toLowerCase()).replace(/\./g, '%2E');
-        }
-
-        // Update UI berdasarkan status Admin
-        function updateAdminUI() {
-            if (isAdmin) {
-                openAdminLoginBtn.classList.add('hidden');
-                adminLogoutBtn.classList.remove('hidden');
-                adminLogoutBtn.classList.add('flex');
-                adminPanel.classList.remove('hidden');
-                adminPanel.classList.add('flex');
-                publicNotice.classList.add('hidden');
-                resetBtn.classList.remove('hidden');
-                resetBtn.classList.add('flex');
-                centerSpinBtn.textContent = 'SPIN';
-                centerSpinBtn.classList.remove('cursor-not-allowed', 'opacity-80');
-                centerSpinBtn.classList.add('cursor-pointer');
-            } else {
-                openAdminLoginBtn.classList.remove('hidden');
-                adminLogoutBtn.classList.add('hidden');
-                adminLogoutBtn.classList.remove('flex');
-                adminPanel.classList.add('hidden');
-                adminPanel.classList.remove('flex');
-                publicNotice.classList.remove('hidden');
-                resetBtn.classList.add('hidden');
-                resetBtn.classList.remove('flex');
-                centerSpinBtn.textContent = 'LOCK';
-                centerSpinBtn.classList.add('cursor-not-allowed', 'opacity-80');
-                centerSpinBtn.classList.remove('cursor-pointer');
-            }
-            renderList();
-        }
-
-        // Pantau Status Autentikasi Firebase
-        onAuthStateChanged(auth, (user) => {
-            if (user && user.uid === ADMIN_UID) {
-                isAdmin = true;
-            } else {
-                isAdmin = false;
-            }
-            updateAdminUI();
-        });
-
-        // Modal Login Admin
-        openAdminLoginBtn.addEventListener('click', () => {
-            adminLoginError.classList.add('hidden');
-            adminLoginModal.classList.remove('hidden');
-            adminLoginModal.classList.add('flex');
-            adminEmailInput.focus();
-        });
-
-        closeAdminLoginBtn.addEventListener('click', () => {
-            adminLoginModal.classList.add('hidden');
-            adminLoginModal.classList.remove('flex');
-        });
-
-        adminLoginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            adminLoginError.classList.add('hidden');
-            adminLoginSubmit.disabled = true;
-
-            const email = adminEmailInput.value.trim();
-            const password = adminPasswordInput.value;
-
-            try {
-                const credential = await signInWithEmailAndPassword(auth, email, password);
-                if (credential.user.uid !== ADMIN_UID) {
-                    await signOut(auth);
-                    throw new Error('Akun ini bukan Admin yang terdaftar!');
-                }
-                adminLoginModal.classList.add('hidden');
-                adminLoginModal.classList.remove('flex');
-                adminLoginForm.reset();
-                showToast('Selamat datang, Admin! Panel aktif.', 'success');
+              await deleteDoc(doc(db, "peserta", id));
             } catch (err) {
-                adminLoginErrorText.textContent = err.message === 'Akun ini bukan Admin yang terdaftar!'
-                    ? err.message
-                    : 'Email atau password salah. Pastikan konfigurasi Firebase sudah benar.';
-                adminLoginError.classList.remove('hidden');
-                adminLoginError.classList.add('flex');
-                lucide.createIcons();
-            } finally {
-                adminLoginSubmit.disabled = false;
+              alert("Gagal hapus peserta: " + err.message);
             }
+          });
         });
+      }
+    }
 
-        adminLogoutBtn.addEventListener('click', async () => {
-            try {
-                await signOut(auth);
-                showToast('Admin berhasil keluar.', 'info');
-            } catch (err) {
-                showToast('Gagal keluar dari sesi admin.', 'error');
-            }
-        });
+    function drawWheel() {
+      const size = canvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 8;
 
-        // Listener Real-Time Cloud Firestore
-        onSnapshot(
-            pesertaCollection,
-            (snapshot) => {
-                dbStatusDot.classList.remove('bg-amber-400', 'bg-rose-500');
-                dbStatusDot.classList.add('bg-emerald-400');
+      ctx.clearRect(0, 0, size, size);
 
-                const items = [];
-                snapshot.forEach((docSnap) => {
-                    const data = docSnap.data();
-                    // Hanya ambil dokumen peserta utama (bukan dokumen index lock)
-                    if (data && typeof data.username === 'string' && typeof data.number === 'number') {
-                        items.push({
-                            id: docSnap.id,
-                            username: data.username,
-                            number: data.number,
-                            createdAt: data.createdAt?.toMillis?.() || 0
-                        });
-                    }
-                });
+      if (!participants.length) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 22px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Menunggu Peserta", cx, cy + 68);
+        return;
+      }
 
-                // Urutkan berdasarkan waktu daftar di memory JS (menghindari kebutuhan composite index)
-                items.sort((a, b) => a.createdAt - b.createdAt);
-                participants = items;
-                renderList();
-                drawWheel();
-            },
-            (error) => {
-                console.error("Firestore error:", error);
-                dbStatusDot.classList.remove('bg-amber-400', 'bg-emerald-400');
-                dbStatusDot.classList.add('bg-rose-500');
-                listEl.innerHTML = `
-                    <div class="flex flex-col items-center justify-center py-8 text-rose-400 text-center px-3">
-                        <i data-lucide="wifi-off" class="w-8 h-8 mb-2 opacity-70"></i>
-                        <p class="text-xs font-medium">Gagal terhubung ke Firestore.</p>
-                        <p class="text-[11px] text-slate-400 mt-1">Pastikan <code>firebaseConfig</code> dan Firestore Rules sudah diatur.</p>
-                    </div>
-                `;
-                lucide.createIcons();
-            }
-        );
+      const sliceAngle = (Math.PI * 2) / participants.length;
 
-        // Resize Canvas secara responsif
-        function resizeCanvas() {
-            const parent = canvas.parentElement;
-            const size = parent.clientWidth;
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = size * dpr;
-            canvas.height = size * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            drawWheel();
+      participants.forEach((p, i) => {
+        const start = currentAngle + i * sliceAngle;
+        const end = start + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 20px sans-serif";
+        const label = String(p.username || "").slice(0, 18);
+        ctx.fillText(label, radius - 22, 6);
+        ctx.restore();
+      });
+    }
+
+    function spinWheel() {
+      if (!isAdmin) {
+        alert("Hanya Admin yang bisa memutar roda.");
+        return;
+      }
+      if (isSpinning || participants.length < 2) {
+        alert("Minimal butuh 2 peserta untuk memutar roda.");
+        return;
+      }
+
+      isSpinning = true;
+      const duration = 4500;
+      const startTime = performance.now();
+      const startAngle = currentAngle;
+      const extraSpins = (6 + Math.random() * 4) * Math.PI * 2;
+      const targetAngle = startAngle + extraSpins;
+
+      const sliceAngle = (Math.PI * 2) / participants.length;
+      let lastTickIndex = -1;
+
+      function frame(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        currentAngle = startAngle + (targetAngle - startAngle) * eased;
+
+        const pointerAngle = (Math.PI * 1.5 - currentAngle) % (Math.PI * 2);
+        const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+        const activeIdx = Math.floor(normalized / sliceAngle) % participants.length;
+
+        if (activeIdx !== lastTickIndex) {
+          lastTickIndex = activeIdx;
+          playTick();
         }
 
-        // Gambar Roda Roulette
-        function drawWheel() {
-            const size = canvas.width / (window.devicePixelRatio || 1);
-            const centerX = size / 2;
-            const centerY = size / 2;
-            const radius = size / 2;
+        drawWheel();
 
-            ctx.clearRect(0, 0, size, size);
-
-            if (participants.length === 0) {
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-                ctx.fillStyle = '#1e293b';
-                ctx.fill();
-                ctx.lineWidth = 4;
-                ctx.strokeStyle = '#334155';
-                ctx.stroke();
-
-                ctx.fillStyle = '#94a3b8';
-                ctx.font = `600 ${Math.max(13, size * 0.038)}px Inter`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('Menunggu peserta...', centerX, centerY);
-                return;
-            }
-
-            const numSegments = participants.length;
-            const anglePerSegment = (2 * Math.PI) / numSegments;
-
-            participants.forEach((p, i) => {
-                const startAngle = currentAngle + i * anglePerSegment;
-                const endAngle = startAngle + anglePerSegment;
-
-                ctx.beginPath();
-                ctx.moveTo(centerX, centerY);
-                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
-                ctx.closePath();
-
-                ctx.fillStyle = segmentColors[i % segmentColors.length];
-                ctx.fill();
-
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = '#0f172a';
-                ctx.stroke();
-
-                ctx.save();
-                ctx.translate(centerX, centerY);
-                ctx.rotate(startAngle + anglePerSegment / 2);
-                ctx.textAlign = 'right';
-                ctx.textBaseline = 'middle';
-
-                const fontSize = Math.max(11, Math.min(18, (size * 0.045) - (numSegments * 0.25)));
-                ctx.fillStyle = '#ffffff';
-                ctx.shadowColor = 'rgba(0,0,0,0.4)';
-                ctx.shadowBlur = 4;
-
-                let displayName = p.username;
-                const maxLen = numSegments > 12 ? 8 : 12;
-                if (displayName.length > maxLen) {
-                    displayName = displayName.substring(0, maxLen) + '…';
-                }
-
-                ctx.font = `800 ${fontSize}px Inter`;
-                ctx.fillText(`#${p.number}  ${displayName}`, radius - 18, 0);
-
-                ctx.restore();
-            });
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          isSpinning = false;
+          const winner = participants[activeIdx];
+          winnerNameEl.textContent = winner ? winner.username : "-";
+          winnerModal.classList.remove("hidden");
+          winnerModal.classList.add("flex");
         }
+      }
 
-        // Render Daftar Peserta
-        function renderList() {
-            headerCount.textContent = participants.length;
+      requestAnimationFrame(frame);
+    }
 
-            if (participants.length === 0) {
-                listEl.innerHTML = `
-                    <div class="flex flex-col items-center justify-center py-8 text-slate-500 text-center">
-                        <i data-lucide="inbox" class="w-8 h-8 mb-2 opacity-50"></i>
-                        <p class="text-sm">Belum ada peserta nih.</p>
-                        <p class="text-xs">Jadilah yang pertama daftar lewat form di atas!</p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
+    // Submit peserta (username saja + soft device lock)
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const raw = usernameInput.value.trim();
+      if (!raw) {
+        showError("Username wajib diisi.");
+        return;
+      }
 
-            listEl.innerHTML = participants.map((p, index) => `
-                <div class="flex items-center justify-between gap-3 bg-slate-900/60 border border-white/5 hover:border-violet-500/30 rounded-xl p-3 transition group">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-lg flex items-center justify-center font-extrabold text-sm text-white shrink-0 shadow-inner" style="background-color: ${segmentColors[index % segmentColors.length]}">
-                            #${p.number}
-                        </div>
-                        <span class="text-sm font-medium text-slate-200 truncate">${escapeHtml(p.username)}</span>
-                    </div>
-                    ${isAdmin ? `
-                        <button data-delete-id="${escapeHtml(p.id)}" data-delete-num="${p.number}" class="delete-participant-btn p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition shrink-0" title="Hapus peserta (Admin)">
-                            <i data-lucide="x" class="w-4 h-4"></i>
-                        </button>
-                    ` : ''}
-                </div>
-            `).join('');
+      const usernameLower = raw.toLowerCase();
+      submitBtn.disabled = true;
 
-            // Pasang event listener hapus hanya untuk Admin
-            if (isAdmin) {
-                listEl.querySelectorAll('.delete-participant-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const docId = btn.dataset.deleteId;
-                        const num = parseInt(btn.dataset.deleteNum, 10);
-                        removeParticipant(docId, num);
-                    });
-                });
-            }
+      try {
+        const deviceLockId = await getDeviceLockId();
+        const pesertaRef = doc(db, "peserta", `user_${usernameLower}`);
+        const deviceRef = doc(db, "device_locks", deviceLockId);
 
-            lucide.createIcons();
-        }
+        await runTransaction(db, async (tx) => {
+          const existingUser = await tx.get(pesertaRef);
+          if (existingUser.exists()) {
+            throw new Error("USERNAME_EXISTS");
+          }
 
-        // Pesan Error Form
-        function showFormError(message) {
-            formErrorText.textContent = message;
-            formError.classList.remove('hidden');
-            formError.classList.add('flex');
-            lucide.createIcons();
-        }
+          const existingDevice = await tx.get(deviceRef);
+          if (existingDevice.exists()) {
+            throw new Error("DEVICE_LOCKED");
+          }
 
-        function hideFormError() {
-            formError.classList.add('hidden');
-            formError.classList.remove('flex');
-            formErrorText.textContent = '';
-        }
+          tx.set(pesertaRef, {
+            username: raw,
+            usernameLower,
+            createdAt: serverTimestamp()
+          });
 
-        usernameInput.addEventListener('input', hideFormError);
-        numberInput.addEventListener('input', hideFormError);
-
-        // Tambah Peserta dengan Transaction Atomik & Document ID Unik
-        // Menggunakan document ID `user_<username_lowercase>` dan `num_<angka>` di collection `peserta`
-        // agar tidak bisa diakali / duplikat walaupun 2 orang klik bersamaan.
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            hideFormError();
-
-            if (isSpinning) {
-                const msg = 'Tunggu roda berhenti berputar dulu ya!';
-                showFormError(msg);
-                showToast(msg, 'error');
-                return;
-            }
-
-            const username = usernameInput.value.trim();
-            const lockNumber = parseInt(numberInput.value, 10);
-
-            if (!username || isNaN(lockNumber)) {
-                const msg = 'Username dan Lock Angka wajib diisi!';
-                showFormError(msg);
-                showToast(msg, 'error');
-                return;
-            }
-
-            const userDocId = `user_${normalizeUsernameKey(username)}`;
-            const numDocId = `num_${lockNumber}`;
-
-            const userDocRef = doc(db, "peserta", userDocId);
-            const numDocRef = doc(db, "peserta", numDocId);
-
-            submitBtn.disabled = true;
-            submitBtn.classList.add('opacity-60');
-
-            try {
-                await runTransaction(db, async (transaction) => {
-                    const userSnap = await transaction.get(userDocRef);
-                    if (userSnap.exists()) {
-                        throw new Error('DUPLICATE_USER');
-                    }
-
-                    const numSnap = await transaction.get(numDocRef);
-                    if (numSnap.exists()) {
-                        throw new Error('DUPLICATE_NUM');
-                    }
-
-                    // Simpan dokumen peserta utama menggunakan ID unik username (case-insensitive)
-                    transaction.set(userDocRef, {
-                        username: username,
-                        usernameLower: username.toLowerCase(),
-                        number: lockNumber,
-                        createdAt: serverTimestamp()
-                    });
-
-                    // Simpan dokumen lock angka agar angka tidak bisa dipakai peserta lain
-                    transaction.set(numDocRef, {
-                        type: 'number_lock',
-                        number: lockNumber,
-                        ownerDocId: userDocId,
-                        createdAt: serverTimestamp()
-                    });
-                });
-
-                usernameInput.value = '';
-                numberInput.value = '';
-                usernameInput.focus();
-                showToast(`${username} (#${lockNumber}) berhasil di-lock!`, 'success');
-            } catch (err) {
-                if (err.message === 'DUPLICATE_USER') {
-                    const msg = `Username "${username}" sudah terdaftar! Gunakan nama lain ya.`;
-                    showFormError(msg);
-                    showToast(msg, 'error');
-                    usernameInput.focus();
-                } else if (err.message === 'DUPLICATE_NUM') {
-                    const msg = `Angka #${lockNumber} sudah di-lock peserta lain! Pilih angka lain ya.`;
-                    showFormError(msg);
-                    showToast(msg, 'error');
-                    numberInput.focus();
-                } else {
-                    console.error("Gagal daftar:", err);
-                    const msg = 'Gagal menyimpan ke database. Periksa koneksi & konfigurasi Firebase.';
-                    showFormError(msg);
-                    showToast(msg, 'error');
-                }
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.classList.remove('opacity-60');
-            }
+          tx.set(deviceRef, {
+            usernameLower,
+            createdAt: serverTimestamp()
+          });
         });
 
-        // Hapus 1 Peserta (Khusus Admin)
-        async function removeParticipant(userDocId, lockNumber) {
-            if (!isAdmin) {
-                showToast('Hanya Admin yang bisa menghapus peserta!', 'error');
-                return;
-            }
-            if (isSpinning) {
-                showToast('Jangan dihapus pas lagi muter!', 'error');
-                return;
-            }
-
-            try {
-                const batch = writeBatch(db);
-                batch.delete(doc(db, "peserta", userDocId));
-                batch.delete(doc(db, "peserta", `num_${lockNumber}`));
-                await batch.commit();
-                showToast('Peserta berhasil dihapus.', 'info');
-            } catch (err) {
-                console.error("Gagal hapus peserta:", err);
-                showToast('Gagal menghapus peserta. Pastikan Firestore Rules mengizinkan Admin.', 'error');
-            }
+        usernameInput.value = "";
+        showSuccess(`Berhasil masuk ke roda sebagai "${raw}".`);
+      } catch (err) {
+        if (err.message === "USERNAME_EXISTS") {
+          showError("Username sudah dipakai (tidak boleh duplikat).");
+        } else if (err.message === "DEVICE_LOCKED") {
+          showError("Perangkat ini sudah pernah mendaftar giveaway.");
+        } else {
+          showError("Gagal mendaftar: " + err.message);
         }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
 
-        // Reset Semua Peserta (Khusus Admin)
-        resetBtn.addEventListener('click', () => {
-            if (!isAdmin || isSpinning || participants.length === 0) return;
-            resetModal.classList.remove('hidden');
-            resetModal.classList.add('flex');
-        });
+    // Reset semua peserta & device_locks (Admin)
+    resetAllBtn.addEventListener("click", async () => {
+      if (!isAdmin) return;
+      if (!confirm("Hapus semua peserta dan lock perangkat?")) return;
 
-        cancelResetBtn.addEventListener('click', () => {
-            resetModal.classList.add('hidden');
-            resetModal.classList.remove('flex');
-        });
+      try {
+        const [pesertaSnap, locksSnap] = await Promise.all([
+          getDocs(pesertaCollection),
+          getDocs(deviceLocksCollection)
+        ]);
 
-        confirmResetBtn.addEventListener('click', async () => {
-            if (!isAdmin) return;
-            confirmResetBtn.disabled = true;
+        const batch = writeBatch(db);
+        pesertaSnap.forEach((d) => batch.delete(d.ref));
+        locksSnap.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        showSuccess("Semua data peserta & device lock berhasil di-reset.");
+      } catch (err) {
+        alert("Gagal reset: " + err.message);
+      }
+    });
 
-            try {
-                const batch = writeBatch(db);
-                participants.forEach((p) => {
-                    batch.delete(doc(db, "peserta", p.id));
-                    batch.delete(doc(db, "peserta", `num_${p.number}`));
-                });
-                await batch.commit();
-                currentAngle = 0;
-                drawWheel();
-                resetModal.classList.add('hidden');
-                resetModal.classList.remove('flex');
-                showToast('Semua peserta berhasil di-reset.', 'info');
-            } catch (err) {
-                console.error("Gagal reset:", err);
-                showToast('Gagal mereset peserta.', 'error');
-            } finally {
-                confirmResetBtn.disabled = false;
-            }
-        });
+    // Auth
+    adminLoginBtn.addEventListener("click", () => {
+      adminLoginError.classList.add("hidden");
+      adminModal.classList.remove("hidden");
+      adminModal.classList.add("flex");
+    });
 
-        // Putar Roda Roulette (Khusus Admin)
-        async function spinWheel() {
-            if (!isAdmin) {
-                showToast('Login sebagai Admin untuk memutar roda!', 'error');
-                return;
-            }
-            if (isSpinning) return;
-            if (participants.length < 2) {
-                showToast('Minimal butuh 2 peserta buat mulai undian!', 'error');
-                return;
-            }
+    closeAdminModalBtn.addEventListener("click", () => {
+      adminModal.classList.add("hidden");
+      adminModal.classList.remove("flex");
+    });
 
-            await Tone.start();
-            initAudio();
-
-            isSpinning = true;
-            spinBtn.disabled = true;
-            spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            centerSpinBtn.classList.add('pointer-events-none');
-
-            const startAngle = currentAngle;
-            const extraSpins = (Math.floor(Math.random() * 4) + 6) * 2 * Math.PI;
-            const randomStopOffset = Math.random() * 2 * Math.PI;
-            const totalRotation = extraSpins + randomStopOffset;
-            
-            const duration = 5500;
-            const startTime = performance.now();
-            const numSegments = participants.length;
-            const anglePerSegment = (2 * Math.PI) / numSegments;
-            const snapshotParticipants = [...participants];
-
-            function animate(currentTime) {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-
-                const ease = 1 - Math.pow(1 - progress, 4);
-                currentAngle = startAngle + totalRotation * ease;
-
-                drawWheel();
-
-                const pointerAngle = (1.5 * Math.PI - (currentAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-                const currentSegIndex = Math.floor(pointerAngle / anglePerSegment) % numSegments;
-
-                if (currentSegIndex !== lastSegmentIndex) {
-                    lastSegmentIndex = currentSegIndex;
-                    playTickSound();
-                    pointerEl.classList.remove('pointer-tick');
-                    void pointerEl.offsetWidth;
-                    pointerEl.classList.add('pointer-tick');
-                }
-
-                if (progress < 1) {
-                    requestAnimationFrame(animate);
-                } else {
-                    isSpinning = false;
-                    spinBtn.disabled = false;
-                    spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                    centerSpinBtn.classList.remove('pointer-events-none');
-
-                    const winner = snapshotParticipants[currentSegIndex];
-                    announceWinner(winner);
-                }
-            }
-
-            requestAnimationFrame(animate);
+    adminLoginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      adminLoginError.classList.add("hidden");
+      try {
+        const email = document.getElementById("admin-email").value.trim();
+        const pass = document.getElementById("admin-password").value;
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        if (cred.user.uid !== ADMIN_UID) {
+          await signOut(auth);
+          throw new Error("Akun ini bukan ADMIN_UID yang diizinkan.");
         }
+        adminModal.classList.add("hidden");
+        adminModal.classList.remove("flex");
+      } catch (err) {
+        adminLoginError.textContent = err.message;
+        adminLoginError.classList.remove("hidden");
+      }
+    });
 
-        spinBtn.addEventListener('click', spinWheel);
-        centerSpinBtn.addEventListener('click', spinWheel);
+    adminLogoutBtn.addEventListener("click", () => signOut(auth));
 
-        // Umumkan Pemenang
-        async function announceWinner(winner) {
-            playWinSound();
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user && user.uid === ADMIN_UID);
+      adminLoginBtn.classList.toggle("hidden", isAdmin);
+      adminLogoutBtn.classList.toggle("hidden", !isAdmin);
+      adminPanel.classList.toggle("hidden", !isAdmin);
+      resetAllBtn.classList.toggle("hidden", !isAdmin);
+      viewerHint.classList.toggle("hidden", isAdmin);
+      renderParticipants();
+    });
 
-            const duration = 2500;
-            const end = Date.now() + duration;
+    // Realtime listener
+    onSnapshot(query(pesertaCollection, orderBy("createdAt", "asc")), (snap) => {
+      participants = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderParticipants();
+      drawWheel();
+    }, (err) => {
+      console.error("Firestore snapshot error:", err);
+    });
 
-            (function frame() {
-                confetti({
-                    particleCount: 5,
-                    angle: 60,
-                    spread: 55,
-                    origin: { x: 0, y: 0.65 },
-                    colors: ['#8b5cf6', '#10b981', '#f59e0b', '#ec4899']
-                });
-                confetti({
-                    particleCount: 5,
-                    angle: 120,
-                    spread: 55,
-                    origin: { x: 1, y: 0.65 },
-                    colors: ['#8b5cf6', '#10b981', '#f59e0b', '#ec4899']
-                });
-                if (Date.now() < end) requestAnimationFrame(frame);
-            }());
+    centerSpinBtn.addEventListener("click", spinWheel);
+    adminSpinBtn.addEventListener("click", spinWheel);
 
-            winnerUsernameEl.textContent = winner.username;
-            winnerNumberEl.textContent = `#${winner.number}`;
+    closeWinnerModalBtn.addEventListener("click", () => {
+      winnerModal.classList.add("hidden");
+      winnerModal.classList.remove("flex");
+    });
 
-            winnerModal.classList.remove('hidden');
-            winnerModal.classList.add('flex');
-            setTimeout(() => {
-                winnerModal.classList.remove('opacity-0');
-                winnerModalContent.classList.remove('scale-90');
-                winnerModalContent.classList.add('scale-100');
-            }, 10);
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.innerHTML = `<i data-lucide="${soundEnabled ? "volume-2" : "volume-x"}" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    });
 
-            // Hapus pemenang dari Firestore jika checkbox aktif
-            if (isAdmin && removeWinnerCheckbox.checked) {
-                await removeParticipant(winner.id, winner.number);
-            }
-        }
-
-        // Tutup Modal Pemenang
-        closeModalBtn.addEventListener('click', () => {
-            winnerModal.classList.add('opacity-0');
-            winnerModalContent.classList.remove('scale-100');
-            winnerModalContent.classList.add('scale-90');
-            setTimeout(() => {
-                winnerModal.classList.add('hidden');
-                winnerModal.classList.remove('flex');
-            }, 300);
-        });
-
-        // Inisialisasi Canvas
-        window.addEventListener('load', () => {
-            resizeCanvas();
-            updateAdminUI();
-        });
-
-        window.addEventListener('resize', resizeCanvas);
-    </script>
+    drawWheel();
+  </script>
 </body>
 </html>
