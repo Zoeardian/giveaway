@@ -251,6 +251,7 @@
     let isAdmin = false;
     let currentAngle = 0;
     let isSpinning = false;
+    let pendingWinner = null;
     let soundEnabled = true;
 
     const palette = ["#7c3aed", "#db2777", "#2563eb", "#059669", "#d97706", "#4f46e5", "#e11d48"];
@@ -482,12 +483,13 @@
         if (t < 1) {
           requestAnimationFrame(frame);
         } else {
-          isSpinning = false;
-          const winner = participants[activeIdx];
-          winnerNameEl.textContent = winner ? winner.username : "-";
-          winnerModal.classList.remove("hidden");
-          winnerModal.classList.add("flex");
-        }
+  isSpinning = false;
+  const winner = participants[activeIdx];
+  pendingWinner = winner || null;
+  winnerNameEl.textContent = winner ? winner.username : "-";
+  winnerModal.classList.remove("hidden");
+  winnerModal.classList.add("flex");
+}
       }
 
       requestAnimationFrame(frame);
@@ -624,10 +626,20 @@
     centerSpinBtn.addEventListener("click", spinWheel);
     adminSpinBtn.addEventListener("click", spinWheel);
 
-    closeWinnerModalBtn.addEventListener("click", () => {
-      winnerModal.classList.add("hidden");
-      winnerModal.classList.remove("flex");
-    });
+   closeWinnerModalBtn.addEventListener("click", async () => {
+  winnerModal.classList.add("hidden");
+  winnerModal.classList.remove("flex");
+
+  if (isAdmin && pendingWinner && pendingWinner.id) {
+    try {
+      await deleteDoc(doc(db, "peserta", pendingWinner.id));
+    } catch (err) {
+      console.error("Gagal hapus pemenang:", err);
+    } finally {
+      pendingWinner = null;
+    }
+  }
+});
 
     soundToggleBtn.addEventListener("click", () => {
       soundEnabled = !soundEnabled;
